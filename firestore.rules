@@ -29,6 +29,22 @@ service cloud.firestore {
       allow get, list: if isOwner(resource.data.userId);
       allow create, update, delete: if false;
     }
+    match /complaints/{docId} {
+      allow get, list: if isOwner(resource.data.userId);
+      allow create, update, delete: if false;
+    }
+    match /suggestions/{docId} {
+      allow get, list: if isOwner(resource.data.userId);
+      allow create, update, delete: if false;
+    }
+    match /ratings/{docId} {
+      allow get, list: if isOwner(resource.data.evaluatorId);
+      allow create, update, delete: if false;
+    }
+    match /fcmTokens/{docId} {
+      allow get, list: if isOwner(resource.data.userId);
+      allow create, update, delete: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

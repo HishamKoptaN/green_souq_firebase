@@ -9,6 +9,9 @@ import { notificationsRouter } from './routes/notifications';
 import { postsRouter } from './routes/posts';
 import { shopSuggestionsRouter } from './routes/shopSuggestions';
 import { authRouter } from './routes/auth';
+import { feedbackRouter } from './routes/feedback';
+import { devicesRouter } from './routes/devices';
+import { adminRouter } from './routes/admin';
 
 const app = express();
 app.use(cors({ origin: true }));
@@ -22,6 +25,9 @@ app.use('/api/user/product-orders', productsRouter);
 app.use('/api/user/notifications', notificationsRouter);
 app.use('/api/user/posts', postsRouter);
 app.use('/api/user/shops/suggestions', shopSuggestionsRouter);
+app.use('/api/user/feedback', feedbackRouter);
+app.use('/api/user/devices', devicesRouter);
+app.use('/api/admin', adminRouter);
 app.use(errorHandler);
 
 export const api = onRequest(
