@@ -7,19 +7,59 @@ import { db, now } from '../utils/db';
 export const adminRouter = Router();
 adminRouter.use(requireAuth, only('admin'));
 
+const collectionFor = (resource: string) =>
+  resource === 'product-orders' ? 'productOrders' : resource;
+
+
+
 const allowed = new Set([
-  'products', 'productOrders', 'jobs', 'complaints', 'suggestions', 'notifications',
+  'products', 'productOrders', 'product-orders', 'jobs', 'complaints', 'suggestions', 'notifications',
 ]);
+
+const count = async (name: string, field?: string, value?: unknown) => {
+  let query: FirebaseFirestore.Query = db.collection(name);
+  if (field && value) query = query.where(field, '==', value);
+  return (await query.get()).size;
+};
+
+adminRouter.get('/stats', asyncRoute(async (_req, res) => {
+  const [users, shops, farms, salesEngineers, posts, complaints, suggestions, jobs] =
+    await Promise.all([
+      count('users'),
+      count('users', 'userType', 'shop'),
+      count('users', 'userType', 'farmer'),
+      count('users', 'userType', 'salesEngineer'),
+      count('posts'),
+      count('complaints'),
+      count('suggestions'),
+      count('jobs', 'status', 'open'),
+    ]);
+  ok(res, {
+    users, shops, farms, salesEngineers, posts,
+    openTickets: 0, complaints, suggestions, jobs,
+    averageRating: 0, unreadNotifications: await count('notifications', 'isRead', false),
+  });
+}));
+
+adminRouter.get('/stats/chart', asyncRoute(async (_req, res) => ok(res, [])));
+adminRouter.get('/activity', asyncRoute(async (_req, res) => {
+  const snap = await db.collection('notifications').orderBy('createdAt', 'desc').limit(20).get();
+  ok(res, snap.docs.map((doc) => ({
+    type: 'notification',
+    label: String(doc.data().title ?? ''),
+    createdAt: '',
+  })));
+}));
 
 adminRouter.get('/:resource', asyncRoute(async (req, res) => {
   if (!allowed.has(req.params.resource)) return fail(res, 'مورد غير صالح', 404);
-  const snap = await db.collection(req.params.resource).limit(50).get();
-  ok(res, snap.docs.map((doc) => ({ id: doc.id, ...doc.data() })));
+  const snap = await db.collection(collectionFor(req.params.resource)).limit(50).get();
+  ok(res, { data: snap.docs.map((doc) => ({ id: doc.id, ...doc.data() })) });
 }));
 
 adminRouter.post('/:resource', asyncRoute(async (req, res) => {
   if (!allowed.has(req.params.resource)) return fail(res, 'مورد غير صالح', 404);
-  const ref = await db.collection(req.params.resource).add({
+  const ref = await db.collection(collectionFor(req.params.resource)).add({
     ...req.body, createdAt: now(), updatedAt: now(),
   });
   ok(res, { id: ref.id, ...req.body }, 201);
@@ -27,7 +67,7 @@ adminRouter.post('/:resource', asyncRoute(async (req, res) => {
 
 adminRouter.put('/:resource/:id', asyncRoute(async (req, res) => {
   if (!allowed.has(req.params.resource)) return fail(res, 'مورد غير صالح', 404);
-  await db.collection(req.params.resource).doc(req.params.id).update({
+  await db.collection(collectionFor(req.params.resource)).doc(req.params.id).update({
     ...req.body, updatedAt: now(),
   });
   ok(res, { id: req.params.id, ...req.body });
@@ -35,6 +75,6 @@ adminRouter.put('/:resource/:id', asyncRoute(async (req, res) => {
 
 adminRouter.delete('/:resource/:id', asyncRoute(async (req, res) => {
   if (!allowed.has(req.params.resource)) return fail(res, 'مورد غير صالح', 404);
-  await db.collection(req.params.resource).doc(req.params.id).delete();
+  await db.collection(collectionFor(req.params.resource)).doc(req.params.id).delete();
   ok(res, { ok: true });
 }));

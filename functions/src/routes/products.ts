@@ -34,15 +34,15 @@ productsRouter.post(
   asyncRoute(async (req, res) => {
     const name = String(req.body?.name ?? '').trim();
     if (!name) return fail(res, 'اسم المنتج مطلوب', 422);
-    const id = db.collection('products').doc().id;
-    await db.collection('products').doc(id).set({
-      id: Number(id) || Date.now(),
+    const productId = Date.now();
+    await db.collection('products').doc(String(productId)).set({
+      id: productId,
       sellerId: req.uid,
       name,
       description: req.body.description ?? '',
       createdAt: now(),
     });
-    ok(res, { data: { id: Number(id) || Date.now(), name } }, 201);
+    ok(res, { data: { id: productId, name } }, 201);
   }),
 );
 
