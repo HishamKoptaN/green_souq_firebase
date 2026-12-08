@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth } from '../middleware/auth';
 import { asyncRoute, ok, fail } from '../utils/http';
 import { db, now } from '../utils/db';
+import { cloudinaryPresigned } from '../utils/cloudinary';
 
 export const profileRouter = Router();
 profileRouter.use(requireAuth);
@@ -28,6 +29,18 @@ profileRouter.get(
   '/',
   asyncRoute(async (req, res) => {
     ok(res, mapProfile(req.profile!, req.uid!));
+  }),
+);
+
+profileRouter.post(
+  '/presigned',
+  asyncRoute(async (req, res) => {
+    const extension = String(req.body?.extension ?? 'jpg').replace(/^\./, '');
+    ok(res, cloudinaryPresigned({
+      folder: 'users/profiles/avatar',
+      publicId: `${req.uid}_${Date.now()}`,
+      extension,
+    }));
   }),
 );
 

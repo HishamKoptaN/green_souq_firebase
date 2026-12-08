@@ -4,6 +4,16 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isOwner(userId) { return signedIn() && request.auth.uid == userId; }
 
+    function validOwnedFeedback() {
+      return request.resource.data.keys().hasAll(['title','description','createdAt','userId'])
+          && request.resource.data.keys().hasOnly(['title','description','createdAt','userId'])
+          && request.resource.data.title is string
+          && request.resource.data.description is string
+          && request.resource.data.createdAt is int
+          && request.resource.data.userId is string
+          && isOwner(request.resource.data.userId);
+    }
+
     // All writes go through Cloud Functions (Admin SDK bypasses rules).
     match /users/{userId} {
       allow get: if signedIn();
@@ -31,11 +41,13 @@ service cloud.firestore {
     }
     match /complaints/{docId} {
       allow get, list: if isOwner(resource.data.userId);
-      allow create, update, delete: if false;
+      allow create: if validOwnedFeedback();
+      allow update, delete: if false;
     }
     match /suggestions/{docId} {
       allow get, list: if isOwner(resource.data.userId);
-      allow create, update, delete: if false;
+      allow create: if validOwnedFeedback();
+      allow update, delete: if false;
     }
     match /ratings/{docId} {
       allow get, list: if isOwner(resource.data.evaluatorId);

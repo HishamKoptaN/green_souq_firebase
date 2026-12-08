@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth } from '../middleware/auth';
 import { asyncRoute, ok, fail } from '../utils/http';
 import { db, now } from '../utils/db';
+import { cloudinaryPresigned } from '../utils/cloudinary';
 
 export const postsRouter = Router();
 postsRouter.use(requireAuth);
@@ -27,6 +28,18 @@ postsRouter.get(
     }
     const snap = await query.orderBy('createdAt', 'desc').limit(20).get();
     ok(res, { data: snap.docs.map((doc) => map(doc.id, doc.data())) });
+  }),
+);
+
+postsRouter.post(
+  '/presigned',
+  asyncRoute(async (req, res) => {
+    const extension = String(req.body?.extension ?? 'jpg').replace(/^\./, '');
+    ok(res, cloudinaryPresigned({
+      folder: 'posts',
+      publicId: `${req.uid}_${Date.now()}`,
+      extension,
+    }));
   }),
 );
 
