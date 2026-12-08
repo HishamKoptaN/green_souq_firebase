@@ -57,6 +57,14 @@ service cloud.firestore {
       allow get, list: if isOwner(resource.data.userId);
       allow create, update, delete: if false;
     }
+    match /hiddenPosts/{docId} {
+      allow get, list: if isOwner(resource.data.userId);
+      allow create, update, delete: if false;
+    }
+    match /reports/{docId} {
+      allow get, list: if isOwner(resource.data.userId);
+      allow create, update, delete: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }
