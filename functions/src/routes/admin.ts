@@ -9,12 +9,12 @@ export const adminRouter = Router();
 adminRouter.use(requireAuth, only('admin'));
 
 const collectionFor = (resource: string) =>
-  resource === 'product-orders' ? 'productOrders' : resource;
+  resource === 'product-orders' ? 'productOrders' : resource === 'support-tickets' ? 'supportTickets' : resource;
 
 
 
 const allowed = new Set([
-  'products', 'productOrders', 'product-orders', 'jobs', 'complaints', 'suggestions', 'notifications',
+  'products', 'productOrders', 'product-orders', 'jobs', 'complaints', 'suggestions', 'notifications', 'supportTickets', 'support-tickets',
 ]);
 
 const count = async (name: string, field?: string, value?: unknown) => {

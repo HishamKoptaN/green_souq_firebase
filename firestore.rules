@@ -65,6 +65,18 @@ service cloud.firestore {
       allow get, list: if isOwner(resource.data.userId);
       allow create, update, delete: if false;
     }
+    match /comments/{docId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+    match /likes/{docId} {
+      allow get, list: if isOwner(resource.data.userId);
+      allow create, update, delete: if false;
+    }
+    match /supportTickets/{docId} {
+      allow get, list: if isOwner(resource.data.userId);
+      allow create, update, delete: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }
