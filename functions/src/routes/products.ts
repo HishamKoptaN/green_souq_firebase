@@ -80,37 +80,3 @@ productsRouter.post(
   }),
 );
 
-productsRouter.post(
-  '/product-orders/:id/status',
-  asyncRoute(async (req, res) => {
-    const status = String(req.body?.status ?? '');
-    if (!['requested', 'accepted', 'fulfilled', 'rejected'].includes(status)) {
-      return fail(res, 'حالة غير صالحة', 422);
-    }
-    const ref = db.collection('productOrders').doc(req.params.id);
-    const snap = await ref.get();
-    if (!snap.exists) return fail(res, 'الطلب غير موجود', 404);
-    const order = snap.data()!;
-    const product = (
-      await db.collection('products').doc(String(order.productId)).get()
-    ).data();
-    if (String(product?.sellerUid ?? product?.sellerId) !== req.uid) {
-      return fail(res, 'غير مسموح', 403);
-    }
-    await ref.update({ status, reason: req.body?.reason ?? null, updatedAt: now() });
-    await notifyUser(
-      order.userId,
-      {
-        type: 'product_order_status',
-        productId: order.productId,
-        orderId: req.params.id,
-        quantity: order.quantity,
-        status,
-        reason: req.body?.reason ?? '',
-      },
-      'تحديث حالة طلبك',
-      `${product?.name ?? 'منتج'} — ${status}`,
-    );
-    ok(res, { data: { id: req.params.id, status } });
-  }),
-);
