@@ -3,6 +3,7 @@ import { requireAuth } from '../middleware/auth';
 import { only } from '../middleware/roles';
 import { asyncRoute, ok, fail } from '../utils/http';
 import { db, now } from '../utils/db';
+import { sanitizeBody } from './adminSchema';
 
 export const adminRouter = Router();
 adminRouter.use(requireAuth, only('admin'));
@@ -18,7 +19,7 @@ const allowed = new Set([
 
 const count = async (name: string, field?: string, value?: unknown) => {
   let query: FirebaseFirestore.Query = db.collection(name);
-  if (field && value) query = query.where(field, '==', value);
+  if (field) query = query.where(field, '==', value ?? null);
   return (await query.get()).size;
 };
 
@@ -59,18 +60,20 @@ adminRouter.get('/:resource', asyncRoute(async (req, res) => {
 
 adminRouter.post('/:resource', asyncRoute(async (req, res) => {
   if (!allowed.has(req.params.resource)) return fail(res, 'مورد غير صالح', 404);
+  const body = sanitizeBody(req.params.resource, req.body, false);
   const ref = await db.collection(collectionFor(req.params.resource)).add({
-    ...req.body, createdAt: now(), updatedAt: now(),
+    ...body, createdAt: now(), updatedAt: now(),
   });
-  ok(res, { id: ref.id, ...req.body }, 201);
+  ok(res, { id: ref.id, ...body }, 201);
 }));
 
 adminRouter.put('/:resource/:id', asyncRoute(async (req, res) => {
   if (!allowed.has(req.params.resource)) return fail(res, 'مورد غير صالح', 404);
+  const body = sanitizeBody(req.params.resource, req.body, true);
   await db.collection(collectionFor(req.params.resource)).doc(req.params.id).update({
-    ...req.body, updatedAt: now(),
+    ...body, updatedAt: now(),
   });
-  ok(res, { id: req.params.id, ...req.body });
+  ok(res, { id: req.params.id, ...body });
 }));
 
 adminRouter.delete('/:resource/:id', asyncRoute(async (req, res) => {

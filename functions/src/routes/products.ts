@@ -37,7 +37,8 @@ productsRouter.post(
     const productId = Date.now();
     await db.collection('products').doc(String(productId)).set({
       id: productId,
-      sellerId: req.uid,
+      sellerId: Number(req.profile?.id ?? 0),
+      sellerUid: req.uid,
       name,
       description: req.body.description ?? '',
       createdAt: now(),
@@ -65,7 +66,7 @@ productsRouter.post(
       createdAt: now(),
     });
     await notifyUser(
-      product.sellerId,
+      product.sellerUid ?? product.sellerId,
       {
         type: 'product_order',
         productId: req.params.id,
@@ -93,7 +94,7 @@ productsRouter.post(
     const product = (
       await db.collection('products').doc(String(order.productId)).get()
     ).data();
-    if (String(product?.sellerId) !== req.uid) {
+    if (String(product?.sellerUid ?? product?.sellerId) !== req.uid) {
       return fail(res, 'غير مسموح', 403);
     }
     await ref.update({ status, reason: req.body?.reason ?? null, updatedAt: now() });
