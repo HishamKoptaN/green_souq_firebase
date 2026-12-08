@@ -27,6 +27,24 @@ const count = async (name: string, field?: string, value?: unknown) => {
   return (await query.get()).size;
 };
 
+adminRouter.post('/notifications/broadcast', asyncRoute(async (req, res) => {
+  const title = String(req.body?.title ?? '').trim();
+  const body = String(req.body?.body ?? '').trim();
+  if (!title || !body) return fail(res, 'العنوان والنص مطلوبان', 422);
+  const ref = await db.collection('notifications').add({
+    userId: null,
+    title,
+    body,
+    type: req.body?.type ?? 'admin',
+    targetType: req.body?.target_type ?? 'all',
+    targetValue: req.body?.target_value ?? null,
+    isRead: false,
+    createdAt: now(),
+    updatedAt: now(),
+  });
+  ok(res, { id: ref.id, title, body }, 201);
+}));
+
 adminRouter.get('/stats', asyncRoute(async (_req, res) => {
   const [users, shops, farms, salesEngineers, posts, complaints, suggestions, jobs] =
     await Promise.all([
