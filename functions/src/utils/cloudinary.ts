@@ -25,7 +25,7 @@ export const cloudinaryPresigned = (options: CloudinaryPresignedOptions) => {
 
   const paramsToSign: Record<string, unknown> = {
     folder: folderToSign,
-    overwrite,
+    overwrite: overwrite ? 'true' : 'false',
     public_id: publicIdToSign,
     timestamp,
   };
