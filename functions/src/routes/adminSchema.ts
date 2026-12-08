@@ -1,6 +1,7 @@
 export const resourceKey = (resource: string) => {
   if (resource === 'product-orders') return 'productOrders';
   if (resource === 'support-tickets') return 'supportTickets';
+  if (resource === 'tickets') return 'supportTickets';
   if (resource === 'productOrders') return 'productOrders';
   return resource;
 };
@@ -10,6 +11,7 @@ const FIELDS: Record<string, Set<string>> = {
   productOrders: new Set(['id', 'product_id', 'productId', 'user_id', 'userId', 'quantity', 'status', 'reason']),
   jobs: new Set(['id', 'title', 'description', 'location', 'company_name', 'companyName', 'contact_phone', 'contactPhone', 'contact_email', 'contactEmail', 'status']),
   supportTickets: new Set(['id', 'subject', 'type', 'description', 'status', 'userId']),
+  tickets: new Set(['id', 'subject', 'type', 'description', 'status', 'userId']),
   complaints: new Set(['id', 'title', 'description', 'status', 'userId']),
   suggestions: new Set(['id', 'title', 'description', 'status', 'userId']),
   notifications: new Set(['id', 'title', 'body', 'type', 'userId', 'isRead']),
