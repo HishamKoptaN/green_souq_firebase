@@ -19,7 +19,7 @@ const collectionFor = (resource: string) => {
 
 
 const allowed = new Set([
-  'products', 'productOrders', 'product-orders', 'jobs', 'complaints', 'suggestions', 'notifications', 'supportTickets', 'support-tickets', 'tickets', 'reports',
+  'products', 'productOrders', 'product-orders', 'jobs', 'complaints', 'suggestions', 'notifications', 'supportTickets', 'support-tickets', 'tickets', 'reports', 'ratings',
 ]);
 
 const count = async (name: string, field?: string, value?: unknown) => {
