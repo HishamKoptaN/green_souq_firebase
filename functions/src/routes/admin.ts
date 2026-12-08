@@ -8,8 +8,12 @@ import { sanitizeBody } from './adminSchema';
 export const adminRouter = Router();
 adminRouter.use(requireAuth, only('admin'));
 
-const collectionFor = (resource: string) =>
-  resource === 'product-orders' ? 'productOrders' : resource === 'support-tickets' ? 'supportTickets' : resource;
+const collectionFor = (resource: string) => {
+  if (resource === 'product-orders') return 'productOrders';
+  if (resource === 'support-tickets' || resource === 'tickets') return 'supportTickets';
+  if (resource === 'shops') return 'users';
+  return resource;
+};
 
 
 
@@ -54,13 +58,18 @@ adminRouter.get('/activity', asyncRoute(async (_req, res) => {
 
 adminRouter.get('/:resource', asyncRoute(async (req, res) => {
   if (!allowed.has(req.params.resource)) return fail(res, 'مورد غير صالح', 404);
-  const snap = await db.collection(collectionFor(req.params.resource)).limit(50).get();
+  let query: FirebaseFirestore.Query = db.collection(collectionFor(req.params.resource));
+  if (req.params.resource === 'shops') {
+    query = query.where('userType', 'in', ['farmer', 'shop']);
+  }
+  const snap = await query.limit(50).get();
   ok(res, { data: snap.docs.map((doc) => ({ id: doc.id, ...doc.data() })) });
 }));
 
 adminRouter.post('/:resource', asyncRoute(async (req, res) => {
   if (!allowed.has(req.params.resource)) return fail(res, 'مورد غير صالح', 404);
   const body = sanitizeBody(req.params.resource, req.body, false);
+  if (req.params.resource === 'shops') body.userType = String(body.userType ?? body.user_type ?? 'shop');
   const ref = await db.collection(collectionFor(req.params.resource)).add({
     ...body, createdAt: now(), updatedAt: now(),
   });
