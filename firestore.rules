@@ -77,6 +77,14 @@ service cloud.firestore {
       allow get, list: if isOwner(resource.data.userId);
       allow create, update, delete: if false;
     }
+    match /reviews/{docId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+    match /jobAlerts/{docId} {
+      allow get, list: if isOwner(resource.data.userId);
+      allow create, update, delete: if false;
+    }
     match /{document=**} {
       allow read, write: if false;
     }

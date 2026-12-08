@@ -4,6 +4,7 @@ import { only } from '../middleware/roles';
 import { asyncRoute, ok, fail } from '../utils/http';
 import { db, now } from '../utils/db';
 import { sanitizeBody } from './adminSchema';
+import { notifyOnJobCreated } from './jobAlerts';
 
 export const adminRouter = Router();
 adminRouter.use(requireAuth, only('admin'));
@@ -91,6 +92,13 @@ adminRouter.post('/:resource', asyncRoute(async (req, res) => {
   const ref = await db.collection(collectionFor(req.params.resource)).add({
     ...body, createdAt: now(), updatedAt: now(),
   });
+  if (req.params.resource === 'jobs') {
+    try {
+      await notifyOnJobCreated(ref.id, body);
+    } catch (e) {
+      console.error(e);
+    }
+  }
   ok(res, { id: ref.id, ...body }, 201);
 }));
 
