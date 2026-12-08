@@ -14,6 +14,7 @@ const FIELDS: Record<string, Set<string>> = {
   shops: new Set(['id', 'name', 'phone', 'address', 'latitude', 'longitude', 'user_type', 'userType', 'verified', 'is_active']),
   tickets: new Set(['id', 'subject', 'type', 'description', 'status', 'userId']),
   complaints: new Set(['id', 'title', 'description', 'status', 'userId']),
+  reports: new Set(['id', 'post_id', 'postId', 'reason', 'status', 'userId']),
   suggestions: new Set(['id', 'title', 'description', 'status', 'userId']),
   notifications: new Set(['id', 'title', 'body', 'type', 'userId', 'isRead']),
 };
@@ -25,6 +26,7 @@ const REQUIRED: Record<string, string[]> = {
   shops: ['name'],
   supportTickets: ['subject', 'description'],
   complaints: ['title', 'description'],
+  reports: ['reason'],
   suggestions: ['title', 'description'],
   notifications: ['title'],
 };
