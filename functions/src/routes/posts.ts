@@ -106,42 +106,82 @@ postsRouter.get(
 postsRouter.post(
   '/',
   asyncRoute(async (req, res) => {
-    const content = String(req.body?.content ?? '').trim();
-    if (!content) return fail(res, 'المحتوى مطلوب', 422);
-    const id = db.collection('posts').doc().id;
-    await db.collection('posts').doc(id).set({
-      id: Number(id) || Date.now(),
-      content,
-      type: req.body?.type ?? 'social',
+    const content = text(req.body?.content);
+    const media = mediaOf(req.body?.media);
+    if (!content && media.length === 0) {
+      return fail(res, 'المحتوى مطلوب', 422);
+    }
+
+    const id = numericId();
+    const ref = db.collection('posts').doc(String(id));
+    await ref.set({
+      id,
       userId: req.uid,
+      authorId: viewerNumericId(req.profile),
+      content,
+      type: text(req.body?.type) || 'social',
+      media,
+      postId: numberOr(req.body?.post_id),
+      likesCount: 0,
+      cmntsCount: 0,
+      sharesCount: 0,
       createdAt: now(),
     });
-    ok(res, { data: { id, content } }, 201);
+
+    const snap = await ref.get();
+    ok(res, await mapPost(snap, req.uid!), 201);
   }),
 );
 
-postsRouter.put(
-  '/:id',
+postsRouter.post(
+  '/presigned',
   asyncRoute(async (req, res) => {
-    const ref = db.collection('posts').doc(req.params.id);
-    const snap = await ref.get();
-    if (!snap.exists || snap.data()?.userId !== req.uid) {
-      return fail(res, 'غير مسموح', 403);
-    }
-    await ref.update({ content: req.body?.content ?? '', updatedAt: now() });
-    ok(res, { data: { id: req.params.id, content: req.body?.content ?? '' } });
+    const result = await createPresignedUpload(req, 'posts');
+    if ('error' in result) return fail(res, result.error, 422);
+    ok(res, result);
   }),
 );
 
 postsRouter.delete(
   '/:id',
   asyncRoute(async (req, res) => {
-    const ref = db.collection('posts').doc(req.params.id);
+    const id = numberOr(req.params.id);
+    if (id === null) return fail(res, 'المنشور غير موجود', 404);
+    const ref = db.collection('posts').doc(String(id));
     const snap = await ref.get();
-    if (!snap.exists || snap.data()?.userId !== req.uid) {
+    if (!snap.exists) return fail(res, 'المنشور غير موجود', 404);
+    if (String(snap.data()?.userId ?? '') !== req.uid) {
       return fail(res, 'غير مسموح', 403);
     }
     await ref.delete();
     ok(res, { message: 'تم حذف المنشور' });
+  }),
+);
+
+likesRouter.post(
+  '/',
+  asyncRoute(async (req, res) => {
+    const likeableId = numberOr(req.body?.likeable_id);
+    const likeableType = text(req.body?.likeable_type) || 'post';
+    if (likeableId === null) return fail(res, 'هدف الإعجاب مطلوب', 422);
+
+    const ref = db.collection('posts').doc(String(likeableId));
+    const snap = await ref.get();
+    if (!snap.exists) return fail(res, 'المنشور غير موجود', 404);
+
+    const likeRef = ref.collection('likes').doc(req.uid!);
+    const like = await likeRef.get();
+    const current = Number(snap.data()?.likesCount ?? 0);
+    if (like.exists) {
+      await likeRef.delete();
+      await ref.set(
+        { likesCount: Math.max(0, current - 1), updatedAt: now() },
+        { merge: true },
+      );
+      return ok(res, { liked: false, likes_count: Math.max(0, current - 1) });
+    }
+    await likeRef.set({ userId: req.uid, createdAt: now() });
+    await ref.set({ likesCount: current + 1, updatedAt: now() }, { merge: true });
+    ok(res, { liked: true, likes_count: current + 1, likeable_type: likeableType });
   }),
 );
