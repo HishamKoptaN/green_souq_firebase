@@ -1,48 +1,34 @@
 import { Router } from 'express';
 import { requireAuth } from '../middleware/auth';
 import { asyncRoute, ok, fail } from '../utils/http';
-import { db, now } from '../utils/db';
+import { db, now, toMillis } from '../utils/db';
+import { dateText, numberOr } from '../utils/format';
 
 export const notificationsRouter = Router();
 notificationsRouter.use(requireAuth);
 
 const map = (id: string, d: FirebaseFirestore.DocumentData) => ({
-  id,
+  id: Number(d.id ?? id) || 0,
   title: d.title ?? '',
   body: d.body ?? '',
   type: d.type ?? '',
-  data: d.data ?? {},
-  is_read: Boolean(d.isRead),
-  created_at: d.createdAt ?? '',
+  read_at: d.readAt ? dateText(d.readAt) : null,
+  created_at: dateText(d.createdAt),
+  updated_at: dateText(d.updatedAt ?? d.createdAt),
 });
 
 notificationsRouter.get(
   '/',
   asyncRoute(async (req, res) => {
-    let query: FirebaseFirestore.Query = db
+    const snap = await db
       .collection('notifications')
-      .where('userId', '==', req.uid);
-    if (req.query.read !== undefined) {
-      query = query.where('isRead', '==', String(req.query.read) === 'true');
-    }
-    if (req.query.type) {
-      query = query.where('type', '==', String(req.query.type));
-    }
-    const snap = await query.orderBy('createdAt', 'desc').limit(30).get();
-    ok(res, snap.docs.map((doc) => map(doc.id, doc.data())));
-  }),
-);
-
-notificationsRouter.post(
-  '/read/:id',
-  asyncRoute(async (req, res) => {
-    const ref = db.collection('notifications').doc(req.params.id);
-    const snap = await ref.get();
-    if (!snap.exists || snap.data()?.userId !== req.uid) {
-      return fail(res, 'الإشعار غير موجود', 404);
-    }
-    await ref.update({ isRead: true, readAt: now() });
-    ok(res, 'تم تحديد الإشعار كمقروء');
+      .where('userId', '==', req.uid)
+      .limit(100)
+      .get();
+    const docs = snap.docs.sort(
+      (a, b) => toMillis(b.data().createdAt) - toMillis(a.data().createdAt),
+    );
+    ok(res, { data: docs.slice(0, 30).map((doc) => map(doc.id, doc.data())) });
   }),
 );
 
@@ -59,6 +45,21 @@ notificationsRouter.post(
         doc.ref.update({ isRead: true, readAt: now() }),
       ),
     );
-    ok(res, 'تم تحديد الإشعارات كمقروءة');
+    ok(res, { message: 'تم تحديد الإشعارات كمقروءة' });
+  }),
+);
+
+notificationsRouter.post(
+  '/:id/read',
+  asyncRoute(async (req, res) => {
+    const id = numberOr(req.params.id);
+    if (id === null) return fail(res, 'الإشعار غير موجود', 404);
+    const ref = db.collection('notifications').doc(String(id));
+    const snap = await ref.get();
+    if (!snap.exists || snap.data()?.userId !== req.uid) {
+      return fail(res, 'الإشعار غير موجود', 404);
+    }
+    await ref.update({ isRead: true, readAt: now() });
+    ok(res, { message: 'تم تحديد الإشعار كمقروء' });
   }),
 );
