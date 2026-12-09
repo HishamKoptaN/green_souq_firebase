@@ -1,8 +1,8 @@
-import { admin } from './admin';
+import { FieldValue } from 'firebase-admin/firestore';
 
 export { admin, db } from './admin';
 
-export const now = () => admin.firestore.FieldValue.serverTimestamp();
+export const now = () => FieldValue.serverTimestamp();
 
 export const toMillis = (value: unknown): number => {
   if (value && typeof (value as any).toMillis === 'function') {
