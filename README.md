@@ -14,6 +14,17 @@ Firebase backend for Green Souq. Dev project: `greensoouq-dev`.
 The function is exported as `api`, so the cloudfunctions URL already contains
 `/api`. Routes below are relative to that base.
 
+## Environment variables (functions)
+| Name | Purpose |
+|---|---|
+| `SUPABASE_URL` | Supabase project URL (optional; enables Supabase writes) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-side only) |
+| `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET` | Media uploads |
+
+When `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set, notifications are
+also stored in the Supabase `notifications` table (best-effort) in addition to
+Firestore and FCM push.
+
 ## Routes
 | Method | Path | Notes |
 |---|---|---|

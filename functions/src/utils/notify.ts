@@ -1,5 +1,6 @@
 import { db, admin, now } from './db';
 import { numericId } from './format';
+import { storeNotification } from './supabase';
 
 export const notifyUser = async (
   userId: string,
@@ -21,6 +22,8 @@ export const notifyUser = async (
       isRead: false,
       createdAt: now(),
     });
+
+  await storeNotification({ userId, title, body, type: String(data.type ?? ''), data });
 
   const tokens = await db
     .collection('fcmTokens')
