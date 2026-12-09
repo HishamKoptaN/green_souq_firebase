@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { requireAuth } from '../middleware/auth';
 import { asyncRoute, ok, fail } from '../utils/http';
 import { db, now } from '../utils/db';
+import { dateText, numberText } from '../utils/format';
+import { createPresignedUpload } from './uploads';
 
 export const profileRouter = Router();
 profileRouter.use(requireAuth);
@@ -14,15 +16,24 @@ const mapProfile = (data: FirebaseFirestore.DocumentData, id: string) => ({
   bio: data.bio ?? '',
   phone: data.phone ?? '',
   address: data.address ?? '',
-  latitude: data.latitude ?? '',
-  longitude: data.longitude ?? '',
-  created_at: data.createdAt ?? '',
+  latitude: numberText(data.latitude),
+  longitude: numberText(data.longitude),
+  created_at: dateText(data.createdAt),
   verified: Boolean(data.verified),
   facebook: data.facebook ?? '',
   whatsapp: data.whatsapp ?? '',
   instagram: data.instagram ?? '',
   tiktok: data.tiktok ?? '',
 });
+
+profileRouter.post(
+  '/presigned',
+  asyncRoute(async (req, res) => {
+    const result = await createPresignedUpload(req, 'avatars');
+    if ('error' in result) return fail(res, result.error, 422);
+    ok(res, result);
+  }),
+);
 
 profileRouter.get(
   '/',
