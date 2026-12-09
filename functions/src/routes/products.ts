@@ -3,28 +3,43 @@ import { requireAuth } from '../middleware/auth';
 import { only } from '../middleware/roles';
 import { asyncRoute, ok, fail } from '../utils/http';
 import { db, now } from '../utils/db';
+import { findUserByNumericId, numberOr, numericId, text, viewerNumericId } from '../utils/format';
 import { notifyUser } from '../utils/notify';
 
 export const productsRouter = Router();
 productsRouter.use(requireAuth);
 
-const mapProduct = (id: string, d: FirebaseFirestore.DocumentData) => ({
-  id: (d.id ?? Number(id)) || 0,
-  seller_id: d.sellerId,
-  name: d.name,
+export const productOrdersRouter = Router();
+productOrdersRouter.use(requireAuth);
+
+const STATUSES = ['requested', 'accepted', 'fulfilled', 'rejected'];
+
+const mapProduct = (d: FirebaseFirestore.DocumentData, id: string) => ({
+  id: Number(d.id ?? id) || 0,
+  seller_id: Number(d.sellerId ?? 0) || 0,
+  name: d.name ?? '',
   description: d.description ?? '',
+});
+
+const mapOrder = (d: FirebaseFirestore.DocumentData, id: string) => ({
+  id: Number(d.id ?? id) || 0,
+  product_id: Number(d.productId ?? 0) || 0,
+  user_id: Number(d.userId ?? 0) || 0,
+  quantity: Number(d.quantity ?? 0),
+  status: d.status ?? 'requested',
 });
 
 productsRouter.get(
   '/',
   asyncRoute(async (req, res) => {
-    const sellerId = Number(req.query.user_id ?? 0);
+    const sellerId = numberOr(req.query.user_id);
+    if (sellerId === null) return ok(res, { data: [] });
     const snap = await db
       .collection('products')
       .where('sellerId', '==', sellerId)
-      .orderBy('createdAt', 'desc')
+      .limit(100)
       .get();
-    ok(res, { data: snap.docs.map((doc) => mapProduct(doc.id, doc.data())) });
+    ok(res, { data: snap.docs.map((doc) => mapProduct(doc.data(), doc.id)) });
   }),
 );
 
