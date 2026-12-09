@@ -1,4 +1,5 @@
 import { db, admin, now } from './db';
+import { numericId } from './format';
 
 export const notifyUser = async (
   userId: string,
@@ -6,15 +7,20 @@ export const notifyUser = async (
   title: string,
   body: string,
 ) => {
-  await db.collection('notifications').add({
-    userId,
-    title,
-    body,
-    type: data.type,
-    data,
-    isRead: false,
-    createdAt: now(),
-  });
+  const id = numericId();
+  await db
+    .collection('notifications')
+    .doc(String(id))
+    .set({
+      id,
+      userId,
+      title,
+      body,
+      type: data.type,
+      data,
+      isRead: false,
+      createdAt: now(),
+    });
 
   const tokens = await db
     .collection('fcmTokens')
